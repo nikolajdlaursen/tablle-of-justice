@@ -1,0 +1,105 @@
+<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table of Justice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09121c;color:#edf4fc;font:15px system-ui;font-variant-numeric:tabular-nums}
+main{width:min(1130px,94%);margin:34px auto}header,.bar,.filters,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}h1{font-size:clamp(30px,5vw,47px);letter-spacing:-.055em;margin:8px 0 16px}
+h2{font-size:21px;letter-spacing:-.03em;margin:0}small,b.label{color:#7eeed0;font-size:12px;letter-spacing:2px;font-weight:750}
+p,details,label{color:#a6bad0;font-size:14px;line-height:1.55}input,select,button{font:inherit;color:inherit;cursor:pointer}
+input,select,.chip{background:#122234;border:1px solid #304358;border-radius:8px;padding:9px;color:white}input{width:165px;cursor:text}select{max-width:100%}
+section{background:#101d2c;border:1px solid #233448;border-radius:15px;margin:17px 0 24px;overflow:hidden}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:10px 12px;border-bottom:1px solid #223348}
+th{background:#162639;color:#afc4db;font-size:13px}button{border:none;background:none;padding:0}
+td:nth-child(2),th:nth-child(2){text-align:left;font-weight:650;position:sticky;left:0;background:#101d2c}th:nth-child(2){background:#162639}
+td:last-child,th:last-child{padding-right:20px}tbody tr:hover td{background:#1b3045}
+.diff{display:inline-block;min-width:60px;text-align:center;padding:4px;border-radius:6px;font-weight:650}
+i{display:inline-grid;place-items:center;font:700 12px system-ui;width:23px;height:24px;border-radius:5px;margin-left:4px;color:#081822;background:#edbd69}
+.win{background:#5fdfb5}.loss{background:#ff8388}.accent{color:#72ebcd;font-weight:bold}
+.pad{padding:21px}.grid{display:grid;grid-template-columns:1fr 1.65fr;gap:26px}.rank{display:flex;width:100%;gap:9px;align-items:center;font-size:14px;text-align:left;padding:7px;border-radius:6px}
+.rank span{flex:1}.rank.active{background:#1c3942;color:#85f3d9}.rank:hover{background:#273c53}svg{width:100%;display:block}
+summary{cursor:pointer}details{margin:12px 0}.note{margin:0;padding:13px 18px;font-size:13px}
+@media(max-width:750px){.grid{grid-template-columns:1fr}.pad{padding:14px}td,th{padding:9px 7px;font-size:13px}td:nth-child(2){max-width:128px;white-space:normal}main{margin:20px auto}.filters{gap:7px}input{width:100%}}
+</style>
+<main>
+<header><small id="source"></small><button class="chip" id="reset">Hele sæsonen ↺</button></header>
+<h1>Table of Justice</h1>
+<div class="bar"><h2 id="period"></h2><div class="filters"><label>Fra <select id="start"></select></label><label>Til <select id="end"></select></label><input id="query" placeholder="Søg efter hold …" aria-label="Søg efter hold" type="search"></div></div>
+<section><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+<p class="note">Grøn betyder flere point eller en bedre placering end forventet. &nbsp; V = sejr · U = uafgjort · T = nederlag · Nyeste kamp til højre.</p></section>
+<div class="bar"><h2>Hvem er stærkest lige nu?</h2><b class="label" id="window"></b></div>
+<section class="pad grid"><div><b class="label">FORM EFTER XPOINT</b><p>Vælg et hold for at se kurven.</p><div id="ranking"></div></div>
+<div><h2 id="focusName"></h2><p id="stat"></p><div id="plot"></div><p>Hvert punkt viser summen af xPoint i de seneste fem runder. Den stiplede linje viser ligaens gennemsnit. Kun hele femrundersperioder inden for dit valg tæller med.</p></div></section>
+<details><summary>Sådan beregnes tabellen</summary>
+<p>Hver runde giver 3 point for en sejr, 1 for uafgjort og 0 for nederlag. xPoint er gennemsnittet af de point, holdet ville få mod hver af de ni andre. Nr. 2 får 24/9 ≈ 2,67 xPoint. Vi afrunder først ved visning.</p>
+<p>Δ point = point − xPoint. Δ plads = xPlads − plads. Ved pointlighed deler holdene plads. Søgning skjuler kun rækker. Begge tabeller bruger de valgte runder. Formlisten bruger højst de sidste fem.</p></details>
+</main>
+<script>
+const {demo, weeks, officialRanks}={"demo": false, "weeks": [{"Kæden": {"p": 3, "units": 21, "opponent": "TeamFjern"}, "TeamFjern": {"p": 0, "units": 12, "opponent": "Kæden"}, "Intern": {"p": 3, "units": 27, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 0, "units": 3, "opponent": "Intern"}, "Gløjen": {"p": 0, "units": 18, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 24, "opponent": "Gløjen"}, "Kloaken": {"p": 0, "units": 0, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 3, "units": 15, "opponent": "Kloaken"}, "Sukki": {"p": 3, "units": 9, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 6, "opponent": "Sukki"}}, {"TeamFjern": {"p": 0, "units": 0, "opponent": "Intern"}, "Intern": {"p": 3, "units": 18, "opponent": "TeamFjern"}, "Kæden": {"p": 3, "units": 9, "opponent": "Gløjen"}, "Gløjen": {"p": 0, "units": 3, "opponent": "Kæden"}, "Stokkepikkefar": {"p": 3, "units": 12, "opponent": "Kloaken"}, "Kloaken": {"p": 0, "units": 6, "opponent": "Stokkepikkefar"}, "Morten Sømand": {"p": 0, "units": 15, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 21, "opponent": "Morten Sømand"}, "NogetGrimt": {"p": 3, "units": 27, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 24, "opponent": "NogetGrimt"}}, {"Gløjen": {"p": 0, "units": 6, "opponent": "TeamFjern"}, "TeamFjern": {"p": 3, "units": 27, "opponent": "Gløjen"}, "Kloaken": {"p": 0, "units": 15, "opponent": "Intern"}, "Intern": {"p": 3, "units": 21, "opponent": "Kloaken"}, "Sukki": {"p": 0, "units": 0, "opponent": "Kæden"}, "Kæden": {"p": 3, "units": 18, "opponent": "Sukki"}, "TradeMaster": {"p": 3, "units": 12, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 0, "units": 9, "opponent": "TradeMaster"}, "NogetGrimt": {"p": 3, "units": 24, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 0, "units": 3, "opponent": "NogetGrimt"}}, {"TeamFjern": {"p": 0, "units": 12, "opponent": "Kloaken"}, "Kloaken": {"p": 3, "units": 24, "opponent": "TeamFjern"}, "Gløjen": {"p": 3, "units": 27, "opponent": "Sukki"}, "Sukki": {"p": 0, "units": 0, "opponent": "Gløjen"}, "Intern": {"p": 0, "units": 6, "opponent": "TradeMaster"}, "TradeMaster": {"p": 3, "units": 9, "opponent": "Intern"}, "Kæden": {"p": 0, "units": 3, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 3, "units": 21, "opponent": "Kæden"}, "Stokkepikkefar": {"p": 0, "units": 15, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 18, "opponent": "Stokkepikkefar"}}, {"Sukki": {"p": 3, "units": 18, "opponent": "TeamFjern"}, "TeamFjern": {"p": 0, "units": 6, "opponent": "Sukki"}, "TradeMaster": {"p": 0, "units": 0, "opponent": "Kloaken"}, "Kloaken": {"p": 3, "units": 12, "opponent": "TradeMaster"}, "NogetGrimt": {"p": 3, "units": 27, "opponent": "Gløjen"}, "Gløjen": {"p": 0, "units": 9, "opponent": "NogetGrimt"}, "Morten Sømand": {"p": 0, "units": 3, "opponent": "Intern"}, "Intern": {"p": 3, "units": 21, "opponent": "Morten Sømand"}, "Stokkepikkefar": {"p": 0, "units": 15, "opponent": "Kæden"}, "Kæden": {"p": 3, "units": 24, "opponent": "Stokkepikkefar"}}, {"TeamFjern": {"p": 3, "units": 24, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 9, "opponent": "TeamFjern"}, "Sukki": {"p": 0, "units": 0, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 3, "units": 15, "opponent": "Sukki"}, "Kloaken": {"p": 0, "units": 12, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 27, "opponent": "Kloaken"}, "Gløjen": {"p": 3, "units": 18, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 0, "units": 6, "opponent": "Gløjen"}, "Intern": {"p": 3, "units": 21, "opponent": "Kæden"}, "Kæden": {"p": 0, "units": 3, "opponent": "Intern"}}, {"NogetGrimt": {"p": 3, "units": 24, "opponent": "TeamFjern"}, "TeamFjern": {"p": 0, "units": 3, "opponent": "NogetGrimt"}, "Morten Sømand": {"p": 3, "units": 21, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 6, "opponent": "Morten Sømand"}, "Stokkepikkefar": {"p": 3, "units": 12, "opponent": "Sukki"}, "Sukki": {"p": 0, "units": 9, "opponent": "Stokkepikkefar"}, "Kæden": {"p": 0, "units": 0, "opponent": "Kloaken"}, "Kloaken": {"p": 3, "units": 18, "opponent": "Kæden"}, "Intern": {"p": 0, "units": 15, "opponent": "Gløjen"}, "Gløjen": {"p": 3, "units": 27, "opponent": "Intern"}}, {"TeamFjern": {"p": 0, "units": 3, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 15, "opponent": "TeamFjern"}, "NogetGrimt": {"p": 3, "units": 27, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 0, "units": 9, "opponent": "NogetGrimt"}, "TradeMaster": {"p": 0, "units": 6, "opponent": "Kæden"}, "Kæden": {"p": 3, "units": 19, "opponent": "TradeMaster"}, "Sukki": {"p": 0, "units": 0, "opponent": "Intern"}, "Intern": {"p": 3, "units": 19, "opponent": "Sukki"}, "Kloaken": {"p": 0, "units": 12, "opponent": "Gløjen"}, "Gløjen": {"p": 3, "units": 24, "opponent": "Kloaken"}}, {"Stokkepikkefar": {"p": 3, "units": 27, "opponent": "TeamFjern"}, "TeamFjern": {"p": 0, "units": 4, "opponent": "Stokkepikkefar"}, "Kæden": {"p": 3, "units": 24, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 0, "units": 15, "opponent": "Kæden"}, "Intern": {"p": 3, "units": 12, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 0, "units": 4, "opponent": "Intern"}, "Gløjen": {"p": 3, "units": 18, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 9, "opponent": "Gløjen"}, "Kloaken": {"p": 0, "units": 0, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 21, "opponent": "Kloaken"}}, {"TeamFjern": {"p": 0, "units": 0, "opponent": "Kæden"}, "Kæden": {"p": 3, "units": 6, "opponent": "TeamFjern"}, "Stokkepikkefar": {"p": 0, "units": 12, "opponent": "Intern"}, "Intern": {"p": 3, "units": 27, "opponent": "Stokkepikkefar"}, "Morten Sømand": {"p": 0, "units": 9, "opponent": "Gløjen"}, "Gløjen": {"p": 3, "units": 24, "opponent": "Morten Sømand"}, "NogetGrimt": {"p": 0, "units": 3, "opponent": "Kloaken"}, "Kloaken": {"p": 3, "units": 18, "opponent": "NogetGrimt"}, "TradeMaster": {"p": 0, "units": 15, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 21, "opponent": "TradeMaster"}}, {"Intern": {"p": 3, "units": 27, "opponent": "TeamFjern"}, "TeamFjern": {"p": 0, "units": 3, "opponent": "Intern"}, "Gløjen": {"p": 3, "units": 24, "opponent": "Kæden"}, "Kæden": {"p": 0, "units": 6, "opponent": "Gløjen"}, "Kloaken": {"p": 0, "units": 9, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 3, "units": 18, "opponent": "Kloaken"}, "Sukki": {"p": 3, "units": 21, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 0, "units": 15, "opponent": "Sukki"}, "TradeMaster": {"p": 3, "units": 12, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 0, "units": 0, "opponent": "TradeMaster"}}, {"TeamFjern": {"p": 0, "units": 6, "opponent": "Gløjen"}, "Gløjen": {"p": 3, "units": 21, "opponent": "TeamFjern"}, "Intern": {"p": 3, "units": 18, "opponent": "Kloaken"}, "Kloaken": {"p": 0, "units": 9, "opponent": "Intern"}, "Kæden": {"p": 0, "units": 3, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 24, "opponent": "Kæden"}, "Stokkepikkefar": {"p": 3, "units": 27, "opponent": "TradeMaster"}, "TradeMaster": {"p": 0, "units": 15, "opponent": "Stokkepikkefar"}, "Morten Sømand": {"p": 3, "units": 12, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 0, "units": 0, "opponent": "Morten Sømand"}}, {"Kloaken": {"p": 0, "units": 6, "opponent": "TeamFjern"}, "TeamFjern": {"p": 3, "units": 18, "opponent": "Kloaken"}, "Sukki": {"p": 0, "units": 0, "opponent": "Gløjen"}, "Gløjen": {"p": 3, "units": 24, "opponent": "Sukki"}, "TradeMaster": {"p": 0, "units": 3, "opponent": "Intern"}, "Intern": {"p": 3, "units": 27, "opponent": "TradeMaster"}, "NogetGrimt": {"p": 0, "units": 12, "opponent": "Kæden"}, "Kæden": {"p": 3, "units": 15, "opponent": "NogetGrimt"}, "Morten Sømand": {"p": 0, "units": 9, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 3, "units": 21, "opponent": "Morten Sømand"}}, {"TeamFjern": {"p": 0, "units": 12, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 27, "opponent": "TeamFjern"}, "Kloaken": {"p": 0, "units": 9, "opponent": "TradeMaster"}, "TradeMaster": {"p": 3, "units": 24, "opponent": "Kloaken"}, "Gløjen": {"p": 3, "units": 21, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 0, "units": 15, "opponent": "Gløjen"}, "Intern": {"p": 0, "units": 3, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 6, "opponent": "Intern"}, "Kæden": {"p": 0, "units": 0, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 3, "units": 18, "opponent": "Kæden"}}, {"TradeMaster": {"p": 1, "units": 7, "opponent": "TeamFjern"}, "TeamFjern": {"p": 1, "units": 7, "opponent": "TradeMaster"}, "NogetGrimt": {"p": 0, "units": 3, "opponent": "Sukki"}, "Sukki": {"p": 3, "units": 12, "opponent": "NogetGrimt"}, "Morten Sømand": {"p": 0, "units": 21, "opponent": "Kloaken"}, "Kloaken": {"p": 3, "units": 24, "opponent": "Morten Sømand"}, "Stokkepikkefar": {"p": 3, "units": 18, "opponent": "Gløjen"}, "Gløjen": {"p": 0, "units": 15, "opponent": "Stokkepikkefar"}, "Kæden": {"p": 0, "units": 0, "opponent": "Intern"}, "Intern": {"p": 3, "units": 27, "opponent": "Kæden"}}, {"TeamFjern": {"p": 3, "units": 12, "opponent": "NogetGrimt"}, "NogetGrimt": {"p": 0, "units": 6, "opponent": "TeamFjern"}, "TradeMaster": {"p": 0, "units": 9, "opponent": "Morten Sømand"}, "Morten Sømand": {"p": 3, "units": 18, "opponent": "TradeMaster"}, "Sukki": {"p": 0, "units": 15, "opponent": "Stokkepikkefar"}, "Stokkepikkefar": {"p": 3, "units": 24, "opponent": "Sukki"}, "Kloaken": {"p": 3, "units": 3, "opponent": "Kæden"}, "Kæden": {"p": 0, "units": 0, "opponent": "Kloaken"}, "Gløjen": {"p": 3, "units": 27, "opponent": "Intern"}, "Intern": {"p": 0, "units": 21, "opponent": "Gløjen"}}], "officialRanks": {"Intern": 1, "Gløjen": 2, "Stokkepikkefar": 3, "Sukki": 4, "Morten Sømand": 5, "NogetGrimt": 6, "Kæden": 7, "Kloaken": 8, "TeamFjern": 9, "TradeMaster": 10}};
+const $=id=>document.getElementById(id), names=Object.keys(weeks[0]);
+const fmt=n=>n.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const cols=['Plads','Hold','Point','xPoint','Δ point','xPlads','Δ plads','Form · 5','xPoint · 5'];
+let sort=0, dir=1, chosen=null;
+$('source').textContent=(demo?'DEMODATA':'FANTRAX')+'  /  10 HOLD';
+for(const id of ['start','end']) weeks.forEach((_,i)=>$(id).add(new Option('GW '+(i+1),i+1)));
+$('end').value=weeks.length;
+function diff(n,place=false){
+ const color=n>0?'100,239,188':n<0?'255,133,145':'175,195,215';
+ return '<span class="diff" style="color:rgb('+color+');background:rgba('+color+','+Math.min(.29,.06+Math.abs(n)*.04)+')">'+(n>0?'+':'')+(place?n:fmt(n))+'</span>';
+}
+function render(){
+ const a=+$('start').value,b=+$('end').value, span=weeks.slice(a-1,b), count=Math.min(5,span.length);
+ const sum=(arr,name,key)=>arr.reduce((s,w)=>s+w[name][key],0);
+ const rows=names.map(name=>{
+   const p=sum(span,name,'p'),u=sum(span,name,'units'),last=span.slice(-5);
+   return [0,name,p,u,p*9-u,0,0,sum(last,name,'p'),sum(last,name,'units')];
+ });
+ for(const r of rows){
+if (
+    !demo &&
+    a === 1 &&
+    b === weeks.length &&
+    officialRanks[r[1]] !== undefined
+) {
+    r[0] = officialRanks[r[1]];
+} else {
+    r[0] = 1 + rows.filter(t => t[2] > r[2]).length;
+}
+   r[5]=1+rows.filter(t=>t[3]>r[3]).length;
+   r[6]=r[5]-r[0];
+ }
+ $('period').textContent=a===b?'GW '+a:'GW '+a+' – '+b;
+ $('window').textContent='GW '+(b-count+1)+' – '+b+' · MAKS. '+(3*count);
+ $('head').innerHTML=cols.map((c,i)=>'<th><button data-sort="'+i+'">'+c.replace('· 5','· '+count)+(sort===i?(dir===1?' ↑':' ↓'):' ↕')+'</button></th>').join('');
+ const cmp=(i,d)=>(x,y)=>d*(i===1?x[1].localeCompare(y[1],'da'):x[i]-y[i])||x[1].localeCompare(y[1],'da');
+ const hits=rows.sort(cmp(sort,dir)).filter(r=>r[1].toLowerCase().includes($('query').value.trim().toLowerCase()));
+ $('body').innerHTML=hits.map(r=>{
+   const form=span.slice(-5).map((w,j)=>{
+     const {p,opponent}=w[r[1]];
+     return '<i title="GW '+(b-count+j+1)+' mod '+esc(opponent)+'" class="'+(p===3?'win':p===0?'loss':'')+'">'+['T','U','','V'][p]+'</i>';
+   }).join('');
+   return '<tr>'+[r[0],esc(r[1]),'<b>'+r[2]+'</b>',fmt(r[3]/9),diff(r[4]/9),r[5],diff(r[6],true),form,'<b class="accent">'+fmt(r[8]/9)+'</b>'].map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+ }).join('')||'<tr><td colspan="9">Ingen hold fundet</td></tr>';
+ const list=rows.sort(cmp(8,-1));
+ const selected=list.find(r=>r[1]===chosen)||list[0];
+ $('ranking').innerHTML=list.map(r=>'<button class="rank '+(r===selected?'active':'')+'" data-index="'+names.indexOf(r[1])+'">'+(1+list.filter(t=>t[8]>r[8]).length)+'<span>'+esc(r[1])+'</span><b>'+fmt(r[8]/9)+'</b></button>').join('');
+ $('focusName').textContent=selected[1];
+ $('stat').textContent=selected[7]+' point  /  '+fmt(selected[8]/9)+' xPoint i de seneste '+count+' runder i perioden';
+ if(span.length<5){$('plot').textContent='Vælg mindst fem runder for at se kurven.';return}
+ const vals=names.map(n=>span.slice(4).map((_,j)=>sum(span.slice(j,j+5),n,'units')/9));
+ const data=vals[names.indexOf(selected[1])],avg=data.map((_,j)=>vals.reduce((s,v)=>s+v[j],0)/names.length);
+ const x=j=>data.length===1?320:42+550*j/(data.length-1),y=v=>240-v*14;
+ const line=arr=>arr.map((v,j)=>x(j)+','+y(v)).join(' ');
+ $('plot').innerHTML=`<svg viewBox="0 0 620 282" role="img" aria-label="Rullende xPoint over fem runder">
+ ${[0,3,6,9,12,15].map(t=>`<path d="M42 ${y(t)}H595" stroke="#304156"/><text x="10" y="${y(t)+5}" fill="#9eb4cd">${t}</text>`).join('')}
+ <polyline points="${line(avg)}" stroke="#acbbd1" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
+ <polyline points="${line(data)}" stroke="#72ebcd" stroke-width="4" fill="none"/>
+ ${data.map((v,j)=>`<circle cx="${x(j)}" cy="${y(v)}" r="5" fill="#72ebcd"><title>GW ${a+j+4} · ${fmt(v)} xPoint</title></circle>${(data.length-1-j)%Math.ceil(data.length/8)===0?`<text x="${x(j)}" text-anchor="middle" y="268" fill="#adc3da">GW${a+j+4}</text>`:''}`).join('')}</svg>`;
+}
+$('head').onclick=e=>{if(e.target.dataset.sort===undefined)return;const i=+e.target.dataset.sort;dir=i===sort?-dir:([0,1,5].includes(i)?1:-1);sort=i;render()};
+$('ranking').onclick=e=>{const btn=e.target.closest('button');if(btn){chosen=names[+btn.dataset.index];render()}};
+$('query').oninput=render;
+for(const id of ['start','end']) $(id).onchange=()=>{if(+$('start').value>+$('end').value)$(id==='start'?'end':'start').value=$(id).value;chosen=null;render()};
+$('reset').onclick=()=>{$('start').value=1;$('end').value=weeks.length;$('query').value='';chosen=null;sort=0;dir=1;render()};
+render();
+</script></html>
