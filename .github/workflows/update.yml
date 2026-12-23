@@ -1,0 +1,54 @@
+name: Update Table of Justice
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: 'Europe/Copenhagen'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Hent projektet
+        uses: actions/checkout@v6
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Installer dependencies
+        run: pip install -r requirements.txt
+
+      - name: Hent Fantrax-data og generer dashboard
+        env:
+          FANTRAX_API_KEY: ${{ secrets.FANTRAX_API_KEY }}
+          FANTRAX_LEAGUE_ID: ${{ secrets.FANTRAX_LEAGUE_ID }}
+          LAST_GW: ${{ secrets.LAST_GW }}
+        run: |
+          rm -f index.html
+          python main.py
+          test -s index.html
+          mkdir -p public
+          cp index.html public/
+
+      - name: Upload hjemmeside
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+
+      - name: Publicer hjemmeside
+        id: deployment
+        uses: actions/deploy-pages@v4
